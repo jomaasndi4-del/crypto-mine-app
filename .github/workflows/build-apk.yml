@@ -22,7 +22,7 @@ jobs:
           channel: 'stable'
 
       - name: Generate android project
-        run: flutter create --force --org com.example --project-name crypto_mine_app --platforms android .
+        run: flutter create --org com.example --project-name crypto_mine_app --platforms android .
 
       - run: flutter pub get
 
