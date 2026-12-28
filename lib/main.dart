@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -29,38 +30,98 @@ class MiningHomeScreen extends StatefulWidget {
   State<MiningHomeScreen> createState() => _MiningHomeScreenState();
 }
 
-class _MiningHomeScreenState extends State<MiningHomeScreen> {
+class _MiningHomeScreenState extends State<MiningHomeScreen>
+    with WidgetsBindingObserver {
   static const _balanceKey = 'mining_balance';
+  static const _isMiningKey = 'is_mining';
+  static const _lastTickKey = 'last_mining_tick_ms';
+
+  // رێکخستنا کانکرنێ: هەر 10 چرکەیان 1.00 زێدە دبیت
+  static const int _intervalSeconds = 10;
+  static const double _rewardPerInterval = 1.0;
 
   double _balance = 0.0;
   bool _isMining = false;
+  Timer? _uiTimer;
 
   @override
   void initState() {
     super.initState();
-    _loadBalance();
+    WidgetsBinding.instance.addObserver(this);
+    _syncMiningState();
   }
 
-  Future<void> _loadBalance() async {
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _uiTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _syncMiningState();
+    }
+  }
+
+  Future<void> _syncMiningState() async {
     final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getDouble(_balanceKey) ?? 0.0;
+    double balance = prefs.getDouble(_balanceKey) ?? 0.0;
+    final isMining = prefs.getBool(_isMiningKey) ?? false;
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    int lastTickMs = prefs.getInt(_lastTickKey) ?? nowMs;
+
+    if (isMining) {
+      final elapsedSeconds = ((nowMs - lastTickMs) / 1000).floor();
+      if (elapsedSeconds >= _intervalSeconds) {
+        final ticks = elapsedSeconds ~/ _intervalSeconds;
+        balance += ticks * _rewardPerInterval;
+        lastTickMs += ticks * _intervalSeconds * 1000;
+
+        await prefs.setDouble(_balanceKey, balance);
+        await prefs.setInt(_lastTickKey, lastTickMs);
+      }
+      _startUiTimer();
+    } else {
+      _uiTimer?.cancel();
+    }
+
     if (!mounted) return;
     setState(() {
-      _balance = saved;
+      _balance = balance;
+      _isMining = isMining;
+    });
+  }
+
+  void _startUiTimer() {
+    _uiTimer?.cancel();
+    _uiTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      _syncMiningState();
     });
   }
 
   Future<void> _toggleMining() async {
-    final nextMining = !_isMining;
-    final nextBalance = nextMining ? _balance + 1.0 : _balance;
-
-    setState(() {
-      _isMining = nextMining;
-      _balance = nextBalance;
-    });
-
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setDouble(_balanceKey, nextBalance);
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+
+    if (!_isMining) {
+      await prefs.setBool(_isMiningKey, true);
+      await prefs.setInt(_lastTickKey, nowMs);
+      _startUiTimer();
+      if (!mounted) return;
+      setState(() {
+        _isMining = true;
+      });
+    } else {
+      await _syncMiningState();
+      await prefs.setBool(_isMiningKey, false);
+      _uiTimer?.cancel();
+      if (!mounted) return;
+      setState(() {
+        _isMining = false;
+      });
+    }
   }
 
   @override
@@ -77,6 +138,13 @@ class _MiningHomeScreenState extends State<MiningHomeScreen> {
             Text(
               _balance.toStringAsFixed(2),
               style: const TextStyle(fontSize: 36, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              _isMining
+                  ? 'Mining active (auto-saving)'
+                  : 'Mining stopped',
+              style: const TextStyle(fontSize: 14),
             ),
             const SizedBox(height: 32),
             SizedBox(
