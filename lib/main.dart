@@ -36,9 +36,12 @@ class _MiningHomeScreenState extends State<MiningHomeScreen>
   static const _isMiningKey = 'is_mining';
   static const _lastTickKey = 'last_mining_tick_ms';
 
-  // رێکخستنا کانکرنێ: هەر 10 چرکەیان 1.00 زێدە دبیت
+  // کانکرنا خۆکار (هەر 10 چرکەیان 1.00)
   static const int _intervalSeconds = 10;
   static const double _rewardPerInterval = 1.0;
+
+  // زێدەکرن ب دەست لێدانێ (Tap)
+  static const double _tapReward = 1.0;
 
   double _balance = 0.0;
   bool _isMining = false;
@@ -101,6 +104,17 @@ class _MiningHomeScreenState extends State<MiningHomeScreen>
     });
   }
 
+  Future<void> _tapMine() async {
+    final prefs = await SharedPreferences.getInstance();
+    final nextBalance = _balance + _tapReward;
+    await prefs.setDouble(_balanceKey, nextBalance);
+
+    if (!mounted) return;
+    setState(() {
+      _balance = nextBalance;
+    });
+  }
+
   Future<void> _toggleMining() async {
     final prefs = await SharedPreferences.getInstance();
     final nowMs = DateTime.now().millisecondsSinceEpoch;
@@ -146,7 +160,17 @@ class _MiningHomeScreenState extends State<MiningHomeScreen>
                   : 'Mining stopped',
               style: const TextStyle(fontSize: 14),
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 28),
+            SizedBox(
+              width: double.infinity,
+              height: 64,
+              child: FilledButton.icon(
+                onPressed: _tapMine,
+                icon: const Icon(Icons.touch_app),
+                label: Text('Tap to Mine (+${_tapReward.toStringAsFixed(2)})'),
+              ),
+            ),
+            const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
