@@ -6,7 +6,7 @@ Future<void> main() async {
 
   await Supabase.initialize(
     url: 'https://eurlouwbcfoscgpjrhmk.supabase.co',
-    anonKey: 'KEY_ێ_خۆ_ل_ڤێرە_پێست_بکە',
+    anonKey: 'YOUR_SUPABASE_PUBLISHABLE_KEY',
   );
 
   runApp(const MyApp());
