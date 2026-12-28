@@ -18,10 +18,13 @@ jobs:
         with:
           flutter-version: '3.24.0'
           channel: 'stable'
-      - name: Generate android folder if missing
+      - name: Generate android folder
         run: |
           if [ ! -d "android" ]; then
-            flutter create --platforms=android --project-name crypto_mine_app --org com.example .
+            flutter create --platforms=android --org com.example.app .
+          fi
+          if [ -f "android/build.gradle" ]; then
+            sed -i "s/<latest-version>/1.9.24/g" android/build.gradle
           fi
       - run: flutter pub get
       - run: flutter build apk --debug
