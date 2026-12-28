@@ -1,3 +1,4 @@
+flutter create --project-name crypto_mine_app .
 name: crypto_mine_app
 description: Crypto mine app
 publish_to: 'none'
