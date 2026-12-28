@@ -29,30 +29,31 @@ jobs:
 
       - name: Fix Kotlin version in gradle
         run: |
-          python3 -c '
+          python3 - << 'EOF'
+          import re
           from pathlib import Path
 
-          root = Path("android")
-          if root.exists():
-              for p in root.rglob("*"):
-                  if p.suffix in (".gradle", ".kts"):
-                      txt = p.read_text(encoding="utf-8", errors="ignore")
-                      lines = txt.splitlines()
-                      changed = False
-                      out = []
-                      for line in lines:
-                          if "ext.kotlin_version" in line or "<latest-version>" in line:
-                              if "ext.kotlin_version" in line:
-                                  out.append("    ext.kotlin_version = \x271.9.24\x27")
-                                  changed = True
-                                  continue
-                              line = line.replace("<latest-version>", "1.9.24")
-                              changed = True
-                          out.append(line)
-                      if changed:
-                          p.write_text("\n".join(out) + "\n", encoding="utf-8")
-                          print("Updated:", p)
-          '
+          android_dir = Path("android")
+          if not android_dir.exists():
+              raise SystemExit(0)
+
+          for p in android_dir.rglob("*"):
+              if p.suffix not in (".gradle", ".kts", ".properties"):
+                  continue
+              text = p.read_text(encoding="utf-8", errors="ignore")
+              updated = re.sub(r"ext\.kotlin_version\s*=\s*['\"][^'\"]*['\"]", "ext.kotlin_version = '1.9.24'", text)
+              updated = updated.replace("<latest-version>", "1.9.24")
+              if updated != text:
+                  p.write_text(updated, encoding="utf-8")
+                  print(f"Patched: {p}")
+
+          build_gradle = android_dir / "build.gradle"
+          if build_gradle.exists():
+              print("--- android/build.gradle (ext lines) ---")
+              for line in build_gradle.read_text(encoding="utf-8", errors="ignore").splitlines():
+                  if "kotlin" in line or "gradle" in line:
+                      print(line)
+          EOF
 
       - run: flutter pub get
 
