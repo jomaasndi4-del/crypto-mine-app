@@ -26,9 +26,17 @@ jobs:
           if [ ! -d "android" ]; then
             flutter create --project-name crypto_mine_app --platforms android .
           fi
-          if [ -f "android/build.gradle" ]; then
-            sed -i "s/<latest-version>/17.0.0/g" android/build.gradle || true
-          fi
+
+      - name: Fix Kotlin version in gradle
+        run: |
+          python3 -c '
+          from pathlib import Path
+          for p in Path("android").rglob("*.gradle"):
+              txt = p.read_text(encoding="utf-8", errors="ignore")
+              new_txt = txt.replace("<latest-version>", "1.9.24")
+              if new_txt != txt:
+                  p.write_text(new_txt, encoding="utf-8")
+          '
 
       - run: flutter pub get
 
