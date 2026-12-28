@@ -17,7 +17,7 @@ jobs:
       - name: Generate android folder if missing
         run: |
           if [ ! -d "android" ]; then
-            flutter create --platforms=android .
+            flutter create --platforms=android --project-name crypto_mine_app --org com.example .
           fi
       - run: flutter pub get
       - run: flutter build apk --release
