@@ -24,7 +24,7 @@ jobs:
             flutter create --platforms=android --project-name crypto_mine_app --org com.example .
           fi
       - run: flutter pub get
-      - run: flutter build apk --debug --stacktrace
+      - run: flutter build apk --debug
       - uses: actions/upload-artifact@v4
         with:
           name: app-debug-apk
