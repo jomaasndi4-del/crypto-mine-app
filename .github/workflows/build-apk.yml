@@ -30,12 +30,22 @@ jobs:
       - name: Fix Kotlin version in gradle
         run: |
           python3 -c '
+          import re
           from pathlib import Path
-          for p in Path("android").rglob("*.gradle"):
-              txt = p.read_text(encoding="utf-8", errors="ignore")
-              new_txt = txt.replace("<latest-version>", "1.9.24")
-              if new_txt != txt:
-                  p.write_text(new_txt, encoding="utf-8")
+
+          root = Path("android")
+          if root.exists():
+              for ext in ("*.gradle", "*.kts"):
+                  for p in root.rglob(ext):
+                      txt = p.read_text(encoding="utf-8", errors="ignore")
+                      new_txt = re.sub(r"<[^>]*version[^>]*>", "1.9.24", txt)
+                      new_txt = re.sub(
+                          r"(ext\.kotlin_version\s*=\s*[\x27\"])[^\"\x27]+([\x27\"])",
+                          r"\g<1>1.9.24\2",
+                          new_txt,
+                      )
+                      if new_txt != txt:
+                          p.write_text(new_txt, encoding="utf-8")
           '
 
       - run: flutter pub get
